@@ -48,6 +48,24 @@ def matrix(folder):
     return linux, windows
 
 
+def gui_matrix(folder):
+    """Same command and files, different GUI callables across platforms."""
+    folder.mkdir(parents=True, exist_ok=True)
+    files = ["demo/__init__.py", "demo/gui.py"]
+    linux = build(
+        folder / f"demo-1.0-{LINUX}.whl",
+        files,
+        commands="[gui_scripts]\nDemoView = demo.gui:main\n",
+    )
+    windows = build(
+        folder / f"demo-1.0-{WINDOWS}.whl",
+        files,
+        tag=WINDOWS,
+        commands="[gui_scripts]\nDemoView = demo.gui:launch\n",
+    )
+    return linux, windows
+
+
 if __name__ == "__main__":
     dest = Path(sys.argv[1])
     if dest.exists():

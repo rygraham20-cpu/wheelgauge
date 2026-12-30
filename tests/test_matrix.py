@@ -8,7 +8,7 @@ import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
-from examples.fixtures import WINDOWS, build, matrix
+from examples.fixtures import WINDOWS, build, gui_matrix, matrix
 from wheelgauge import Invalid, check, inspect_wheel, snapshot
 from wheelgauge.cli import main
 
@@ -57,6 +57,21 @@ class Matrix(unittest.TestCase):
         build(self.a, ["demo.py"], commands="[console_scripts]\nRun=demo:old")
         build(self.b, ["demo.py"], commands="[console_scripts]\nRun=demo:new")
         self.assertEqual(check([self.a, self.b])["missing_count"], 2)
+
+    def test_gui_command_target_witnesses(self):
+        linux, windows = gui_matrix(self.root)
+        report = check([windows, linux])
+        self.assertEqual(report["missing_count"], 2)
+        self.assertCountEqual(
+            [
+                (sample["file"], sample["missing"], sample["present_in"])
+                for sample in report["samples"]
+            ],
+            [
+                (linux.name, "gui_scripts:DemoView=demo.gui:launch", windows.name),
+                (windows.name, "gui_scripts:DemoView=demo.gui:main", linux.name),
+            ],
+        )
 
     def test_script_headers_data(self):
         build(

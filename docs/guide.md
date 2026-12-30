@@ -42,6 +42,30 @@ Root paths and matching .data/purelib and .data/platlib paths share an installed
 
 The comparison uses the observed union minus ignored keys, plus explicit requirements. Even an addition on only one platform is flagged as missing elsewhere. Additions present everywhere are allowed. Counting uses set membership. Examples are sorted deterministically. Worst-case reporting work grows with artifacts times the union size, plus sorting. Inventory memory scales with observed names.
 
+### Same GUI command, different target
+
+Both builds advertise `DemoView`, so comparing names alone misses a change in
+what the launcher calls. From the repository root, compare two synthetic wheels
+without installing or running them:
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from examples.fixtures import gui_matrix
+from wheelgauge import check
+
+with TemporaryDirectory() as folder:
+    report = check(gui_matrix(Path(folder)))
+    for sample in report["samples"]:
+        print(sample["file"], "lacks", sample["missing"], "found in", sample["present_in"])
+```
+
+The Linux wheel lacks `gui_scripts:DemoView=demo.gui:launch` (present on Windows).
+The Windows wheel lacks `gui_scripts:DemoView=demo.gui:main` (present on Linux).
+These are two directions of one difference, not two missing launchers.
+The metadata alone cannot tell you which callable is intended.
+
 ### Troubleshooting
 
 - Many intentional differences usually mean the builds need separate comparisons or reviewed exact exceptions. Snapshot only from an independently inspected reference.
